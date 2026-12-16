@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quick Notes — Personal Notes</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <h1>Quick Notes</h1>
+            <p class="subtitle">Local-first RESTful workspace</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Search notes..."
+              aria-label="Search notes"
+            />
+          </div>
+          <button type="button" id="clear-all-btn" class="btn btn-ghost-danger" hidden>
+            Clear all
+          </button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="composer-card" aria-labelledby="composer-heading">
+          <div class="composer-header">
+            <h2 id="composer-heading">New Note</h2>
+            <span class="shortcut-hint">Ctrl + Enter to save</span>
+          </div>
+
+          <form id="note-form" novalidate>
+            <div class="field">
+              <label for="note-title" class="sr-only">Title</label>
+              <input
+                type="text"
+                id="note-title"
+                name="title"
+                placeholder="Note title..."
+                maxlength="120"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <label for="note-content" class="sr-only">Note text</label>
+              <textarea
+                id="note-content"
+                name="content"
+                rows="4"
+                placeholder="Write a thought, task, or snippet..."
+                maxlength="500"
+              ></textarea>
+              <div class="char-counter-row">
+                <span id="char-count" class="char-count">0 / 500</span>
+              </div>
+            </div>
+
+            <div class="composer-footer">
+              <div class="composer-meta">
+                <div class="tag-selector" role="radiogroup" aria-label="Note category">
+                  <label class="tag-option">
+                    <input type="radio" name="tag" value="general" checked />
+                    <span>General</span>
+                  </label>
+                  <label class="tag-option">
+                    <input type="radio" name="tag" value="work" />
+                    <span>Work</span>
+                  </label>
+                  <label class="tag-option">
+                    <input type="radio" name="tag" value="personal" />
+                    <span>Personal</span>
+                  </label>
+                  <label class="tag-option">
+                    <input type="radio" name="tag" value="ideas" />
+                    <span>Ideas</span>
+                  </label>
+                </div>
+
+                <label class="pin-toggle">
+                  <input type="checkbox" id="note-pinned" name="pinned" />
+                  <span>Pin note</span>
+                </label>
+              </div>
+
+              <button type="submit" id="save-btn" class="btn btn-primary">
+                Save Note
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="notes-section" aria-labelledby="notes-heading">
+          <div class="notes-toolbar">
+            <div class="filter-pills" id="filter-pills" role="tablist" aria-label="Filter by category">
+              <button type="button" class="pill active" data-tag="all" role="tab" aria-selected="true">All</button>
+              <button type="button" class="pill" data-tag="general" role="tab" aria-selected="false">General</button>
+              <button type="button" class="pill" data-tag="work" role="tab" aria-selected="false">Work</button>
+              <button type="button" class="pill" data-tag="personal" role="tab" aria-selected="false">Personal</button>
+              <button type="button" class="pill" data-tag="ideas" role="tab" aria-selected="false">Ideas</button>
+            </div>
+            <p id="notes-count" class="notes-count" aria-live="polite">Loading notes...</p>
+          </div>
+
+          <div id="server-error" class="server-error" role="alert" hidden>
+            <div class="server-error-body">
+              <strong id="server-error-title">Unable to reach the notes server</strong>
+              <p id="server-error-message">
+                The backend API is currently unavailable. Make sure the server is running and try again.
+              </p>
+            </div>
+            <button type="button" id="retry-btn" class="btn btn-secondary">Retry</button>
+          </div>
+
+          <div id="notes-grid" class="notes-grid" aria-live="polite"></div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">✎</div>
+            <h3 id="empty-title">No notes yet</h3>
+            <p id="empty-description">Create your first note above and it will appear here right away.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Edit Note Modal -->
+    <div id="edit-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="edit-modal-title">Edit Note</h2>
+          <button type="button" id="close-modal-btn" class="icon-btn" aria-label="Close modal">✕</button>
+        </div>
+        <form id="edit-form" novalidate>
+          <input type="hidden" id="edit-id" />
+          <div class="field">
+            <label for="edit-title" class="field-label">Title</label>
+            <input type="text" id="edit-title" maxlength="120" required />
+          </div>
+          <div class="field">
+            <label for="edit-content" class="field-label">Content</label>
+            <textarea id="edit-content" rows="5" maxlength="500"></textarea>
+          </div>
+          <div class="modal-options">
+            <div class="field">
+              <label for="edit-tag" class="field-label">Category</label>
+              <select id="edit-tag">
+                <option value="general">General</option>
+                <option value="work">Work</option>
+                <option value="personal">Personal</option>
+                <option value="ideas">Ideas</option>
+              </select>
+            </div>
+            <label class="pin-toggle modal-pin">
+              <input type="checkbox" id="edit-pinned" />
+              <span>Pinned</span>
+            </label>
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="cancel-edit-btn" class="btn btn-secondary">Cancel</button>
+            <button type="submit" id="update-btn" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
