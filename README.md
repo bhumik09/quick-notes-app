@@ -1,6 +1,6 @@
 # Quick Notes
 
-Live app: `<replace-with-your-deployed-url>` (e.g. `https://your-notes.onrender.com`)
+Live app: https://quick-notes-app-m3wx.onrender.com/
 
 ## What it does
 
